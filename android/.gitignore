@@ -13,14 +13,3 @@ local.properties
 captures/
 
 # Note: gradle-wrapper.jar is NOT ignored (should be committed)
-.harness-scratch/
-.harness/
-*.zip
-*.jar
-local.properties
-build/
-.gradle/
-.gradle/
-local.properties
-.harness-scratch/
-.harness/
