@@ -20,3 +20,7 @@ captures/
 local.properties
 build/
 .gradle/
+.gradle/
+local.properties
+.harness-scratch/
+.harness/
