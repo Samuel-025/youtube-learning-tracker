@@ -1,0 +1,22 @@
+# Gradle
+.gradle/
+build/
+
+# Local configuration
+local.properties
+
+# IDE
+*.iml
+.idea/
+
+# Captures
+captures/
+
+# Note: gradle-wrapper.jar is NOT ignored (should be committed)
+.harness-scratch/
+.harness/
+*.zip
+*.jar
+local.properties
+build/
+.gradle/
