@@ -112,7 +112,6 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
     // Chaquopy Python integration
-    implementation("com.chaquo.python:python:17.0.0")
 
     // Material Components (View system) — provides Theme.Material3.* parent
     // and Material attrs referenced by res/values/themes.xml
