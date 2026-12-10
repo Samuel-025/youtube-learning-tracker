@@ -191,7 +191,7 @@ fun CollectionCard(
                 }
             }
 
-            androidx.compose.material.icons.filled.ChevronRight(Icons.Default, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+            Icon(imageVector = androidx.compose.material.icons.filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }

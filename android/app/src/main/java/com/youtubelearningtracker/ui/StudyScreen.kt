@@ -50,8 +50,9 @@ fun StudyScreen(
     viewModel: VideoViewModel,
     onBack: () -> Unit
 ) {
-    val videosWithFlashcards by viewModel.allVideos.observeAsState(emptyList()).filter { it.flashcards.isNotEmpty() }
-    val videosWithNotes by viewModel.allVideos.observeAsState(emptyList()).filter { it.autoNotes.isNotEmpty() }
+    val allVideos by viewModel.allVideos.observeAsState(emptyList())
+    val videosWithFlashcards = allVideos.filter { it.flashcards.isNotEmpty() }
+    val videosWithNotes = allVideos.filter { it.autoNotes.isNotEmpty() }
     val scope = rememberCoroutineScope()
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -187,11 +188,11 @@ fun StudyVideoCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Thumbnail
-            coil3.compose.AsyncImage(
-                model = coil3.request.ImageRequest.Builder(LocalContext.current)
+            coil.compose.AsyncImage(
+                model = coil.request.ImageRequest.Builder(LocalContext.current)
                     .data(video.thumbnailUrl)
                     .crossfade(true)
-                    .transformations(coil3.transform.RoundedCornersTransformation(8f))
+                    .transformations(coil.transform.RoundedCornersTransformation(8f))
                     .build(),
                 contentDescription = video.title,
                 contentScale = ContentScale.Crop,
@@ -219,7 +220,7 @@ fun StudyVideoCard(
                 }
             }
 
-            androidx.compose.material.icons.filled.ChevronRight(Icons.Default, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(imageVector = androidx.compose.material.icons.filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

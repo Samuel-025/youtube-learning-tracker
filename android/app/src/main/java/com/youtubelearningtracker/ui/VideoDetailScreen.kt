@@ -55,9 +55,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.transform.RoundedCornersTransformation
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.transform.RoundedCornersTransformation
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import com.youtubelearningtracker.data.VideoEntity
 import com.youtubelearningtracker.data.WatchStatus
@@ -72,7 +72,8 @@ fun VideoDetailScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val video by viewModel.allVideos.observeAsState(emptyList()).filter { it.videoId == videoId }.firstOrNull()?.let { it }
+    val allVideos by viewModel.allVideos.observeAsState(emptyList())
+    val video = allVideos.firstOrNull { it.videoId == videoId }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val systemUiController = rememberSystemUiController()
@@ -169,11 +170,11 @@ fun VideoDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            coil3.compose.AsyncImage(
-                                model = coil3.request.ImageRequest.Builder(context)
+                            coil.compose.AsyncImage(
+                                model = coil.request.ImageRequest.Builder(context)
                                     .data(video.thumbnailUrl)
                                     .crossfade(true)
-                                    .transformations(coil3.transform.RoundedCornersTransformation(12f))
+                                    .transformations(coil.transform.RoundedCornersTransformation(12f))
                                     .build(),
                                 contentDescription = video.title,
                                 contentScale = ContentScale.Crop,
@@ -356,7 +357,7 @@ fun TranscriptSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotl
                             val updated = video.copy(
                                 transcriptText = result.text,
                                 transcriptSource = result.source,
-                                updatedAt = java.time.LocalDateTime.now().toString()
+                                updatedAt = kotlinx.datetime.Clock.System.now().toString()
                             )
                             viewModel.updateVideo(updated)
                             snackbarHostState.showSnackbar("Transcript loaded from ${result.source}")
@@ -426,7 +427,7 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx
                         val updated = video.copy(
                             summaryBullets = result.bullets,
                             summaryParagraph = result.paragraph,
-                            updatedAt = java.time.LocalDateTime.now().toString()
+                            updatedAt = kotlinx.datetime.Clock.System.now().toString()
                         )
                         viewModel.updateVideo(updated)
                         snackbarHostState.showSnackbar("Summary generated!")
@@ -464,7 +465,7 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                androidx.compose.material.icons.filled.CheckCircle(Icons.Default, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp).padding(end = 8.dp))
+                                Icon(imageVector = androidx.compose.material.icons.filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp).padding(end = 8.dp))
                                 Text(text = bullet, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             }
                         }
@@ -495,7 +496,7 @@ fun FlashcardsSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotl
                     isLoading = false
                     val updated = video.copy(
                         flashcards = result.map { com.youtubelearningtracker.data.Flashcard(it.question, it.answer, it.timestamp) },
-                        updatedAt = java.time.LocalDateTime.now().toString()
+                        updatedAt = kotlinx.datetime.Clock.System.now().toString()
                     )
                     viewModel.updateVideo(updated)
                     snackbarHostState.showSnackbar("${result.size} flashcards generated!")
@@ -571,7 +572,7 @@ fun NotesSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx.c
                         isLoading = false
                         val updated = video.copy(
                             autoNotes = result.notes,
-                            updatedAt = java.time.LocalDateTime.now().toString()
+                            updatedAt = kotlinx.datetime.Clock.System.now().toString()
                         )
                         viewModel.updateVideo(updated)
                         snackbarHostState.showSnackbar("${result.notes.size} notes generated!")

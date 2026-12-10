@@ -23,7 +23,7 @@ class CollectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     suspend fun updateCollection(collection: CollectionEntity) {
-        db.collectionDao().update(collection.copy(updatedAt = java.time.LocalDateTime.now().toString()))
+        db.collectionDao().update(collection.copy(updatedAt = kotlinx.datetime.Clock.System.now().toString()))
     }
 
     suspend fun deleteCollection(collectionId: String) {

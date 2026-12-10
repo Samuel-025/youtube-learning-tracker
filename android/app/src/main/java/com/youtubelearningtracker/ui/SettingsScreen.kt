@@ -85,12 +85,11 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(text = "Provider:", fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp))
-                                androidx.compose.material3.DropdownMenuButton(
-                                    text = aiProvider.uppercase(),
+                                androidx.compose.material3.OutlinedButton(
                                     onClick = { /* show menu */ },
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    // Menu items would go here
+                                    Text(text = aiProvider.uppercase())
                                 }
                             }
 
@@ -218,7 +217,7 @@ fun SettingsActionRow(
                 Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        androidx.compose.material.icons.filled.ChevronRight(Icons.Default, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(imageVector = androidx.compose.material.icons.filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

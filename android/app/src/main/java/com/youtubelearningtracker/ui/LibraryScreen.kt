@@ -41,9 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.transform.RoundedCornersTransformation
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.transform.RoundedCornersTransformation
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import com.youtubelearningtracker.data.VideoEntity
 import com.youtubelearningtracker.viewmodel.VideoViewModel
@@ -240,11 +240,11 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Thumbnail
-                coil3.compose.AsyncImage(
-                    model = coil3.request.ImageRequest.Builder(LocalContext.current)
+                coil.compose.AsyncImage(
+                    model = coil.request.ImageRequest.Builder(LocalContext.current)
                         .data(video.thumbnailUrl)
                         .crossfade(true)
-                        .transformations(coil3.transform.RoundedCornersTransformation(8f))
+                        .transformations(coil.transform.RoundedCornersTransformation(8f))
                         .build(),
                     contentDescription = video.title,
                     contentScale = ContentScale.Crop,

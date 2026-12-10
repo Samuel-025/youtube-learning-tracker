@@ -42,7 +42,7 @@ class DownloadWorker(
                 // Update video with local path
                 val updatedVideo = video.copy(
                     localPath = localPath,
-                    updatedAt = java.time.LocalDateTime.now().toString()
+                    updatedAt = kotlinx.datetime.Clock.System.now().toString()
                 )
                 db.videoDao().update(updatedVideo)
                 Result.success()

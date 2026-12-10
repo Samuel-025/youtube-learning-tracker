@@ -45,11 +45,6 @@
             </intent-filter>
         </activity>
 
-        <service
-            android:name=".download.DownloadWorker"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
-
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

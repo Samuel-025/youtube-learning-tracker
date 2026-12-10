@@ -9,7 +9,7 @@
 -keep class kotlinx.serialization.** { *; }
 
 # Coil keep rules
--keep class coil3.** { *; }
+-keep class coil.** { *; }
 
 # WorkManager keep rules
 -keep class androidx.work.** { *; }

@@ -99,7 +99,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun updateVideo(video: VideoEntity) {
-        db.videoDao().update(video.copy(updatedAt = java.time.LocalDateTime.now().toString()))
+        db.videoDao().update(video.copy(updatedAt = kotlinx.datetime.Clock.System.now().toString()))
     }
 
     suspend fun deleteVideo(videoId: String) {
@@ -116,7 +116,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         val updated = video.copy(
             watchProgressSec = progressSec,
             status = newStatus ?: video.status,
-            updatedAt = java.time.LocalDateTime.now().toString()
+            updatedAt = kotlinx.datetime.Clock.System.now().toString()
         )
         db.videoDao().update(updated)
         return newStatus
@@ -124,7 +124,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun toggleFavorite(videoId: String) {
         val video = db.videoDao().getById(videoId) ?: return
-        db.videoDao().update(video.copy(isFavorite = !video.isFavorite, updatedAt = java.time.LocalDateTime.now().toString()))
+        db.videoDao().update(video.copy(isFavorite = !video.isFavorite, updatedAt = kotlinx.datetime.Clock.System.now().toString()))
     }
 
     suspend fun extractTranscript(videoId: String): PythonBridge.TranscriptResult {
@@ -167,7 +167,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun updateCollection(collection: CollectionEntity) {
-        db.collectionDao().update(collection.copy(updatedAt = java.time.LocalDateTime.now().toString()))
+        db.collectionDao().update(collection.copy(updatedAt = kotlinx.datetime.Clock.System.now().toString()))
     }
 
     suspend fun deleteCollection(collectionId: String) {
@@ -179,7 +179,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         val collection = db.collectionDao().getById(collectionId) ?: return
         val videoIds = video.collectionIds.split(",").filter { it.isNotBlank() }.toMutableSet()
         videoIds.add(collectionId)
-        db.videoDao().update(video.copy(collectionIds = videoIds.joinToString(","), updatedAt = java.time.LocalDateTime.now().toString()))
+        db.videoDao().update(video.copy(collectionIds = videoIds.joinToString(","), updatedAt = kotlinx.datetime.Clock.System.now().toString()))
         val collVideoIds = collection.videoIdList().toMutableSet()
         collVideoIds.add(videoId)
         db.collectionDao().update(collection.withVideoIds(collVideoIds.toList()))
@@ -190,7 +190,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         val collection = db.collectionDao().getById(collectionId) ?: return
         val videoIds = video.collectionIds.split(",").filter { it.isNotBlank() }.toMutableSet()
         videoIds.remove(collectionId)
-        db.videoDao().update(video.copy(collectionIds = videoIds.joinToString(","), updatedAt = java.time.LocalDateTime.now().toString()))
+        db.videoDao().update(video.copy(collectionIds = videoIds.joinToString(","), updatedAt = kotlinx.datetime.Clock.System.now().toString()))
         val collVideoIds = collection.videoIdList().toMutableSet()
         collVideoIds.remove(videoId)
         db.collectionDao().update(collection.withVideoIds(collVideoIds.toList()))

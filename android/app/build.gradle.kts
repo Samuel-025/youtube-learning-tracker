@@ -2,8 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.chaquo.python")
     id("com.google.devtools.ksp")
+    id("com.chaquo.python")
 }
 
 android {
@@ -18,19 +18,6 @@ android {
         versionName = "0.12.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
-
-        // Chaquopy configuration
-        python {
-            version = "3.11"
-            pip {
-                install "yt-dlp>=2024.11.0"
-                install "youtube-transcript-api>=1.0.0"
-                install "google-api-python-client>=2.100.0"
-                install "python-dotenv>=1.0.0"
-                install "requests>=2.31.0"
-                install "isodate>=0.6.1"
-            }
-        }
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
@@ -62,6 +49,20 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
+        }
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.11"
+        pip {
+            install("yt-dlp>=2024.11.0")
+            install("youtube-transcript-api>=1.0.0")
+            install("google-api-python-client>=2.100.0")
+            install("python-dotenv>=1.0.0")
+            install("requests>=2.31.0")
+            install("isodate>=0.6.1")
         }
     }
 }
@@ -111,7 +112,14 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
     // Chaquopy Python integration
-    pythonImplementation("com.chaquo.python:python:17.0.0")
+    implementation("com.chaquo.python:python:17.0.0")
+
+    // Material Components (View system) — provides Theme.Material3.* parent
+    // and Material attrs referenced by res/values/themes.xml
+    implementation("com.google.android.material:material:1.12.0")
+
+    // Kotlinx Datetime — imported by VideoEntity/CollectionEntity
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
 
     // Testing
     testImplementation("junit:junit:4.13.2")

@@ -26,8 +26,8 @@ import com.youtubelearningtracker.ui.SettingsScreen
 import com.youtubelearningtracker.ui.StudyScreen
 import com.youtubelearningtracker.ui.VideoDetailScreen
 import com.youtubelearningtracker.ui.theme.Theme
-import com.youtubelearningtracker.ui.theme.darkColorScheme
-import com.youtubelearningtracker.ui.theme.lightColorScheme
+import com.youtubelearningtracker.ui.theme.DarkColorScheme
+import com.youtubelearningtracker.ui.theme.LightColorScheme
 import com.youtubelearningtracker.viewmodel.VideoViewModel
 import kotlinx.coroutines.launch
 
@@ -42,8 +42,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             Theme(
-                darkColorScheme = darkColorScheme,
-                lightColorScheme = lightColorScheme,
+                darkColorScheme = DarkColorScheme,
+                lightColorScheme = LightColorScheme,
                 content = {
                     Surface(
                         modifier = androidx.compose.ui.Modifier.fillMaxSize(),
