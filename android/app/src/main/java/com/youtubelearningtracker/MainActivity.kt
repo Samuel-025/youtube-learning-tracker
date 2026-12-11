@@ -3,6 +3,7 @@ package com.youtubelearningtracker
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -16,25 +17,21 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
-import com.google.accompanist.systemuicontroller.setStatusBarColor
-import com.google.accompanist.systemuicontroller.setNavigationBarColor
 import com.youtubelearningtracker.ui.AddVideoScreen
 import com.youtubelearningtracker.ui.CollectionsScreen
 import com.youtubelearningtracker.ui.LibraryScreen
 import com.youtubelearningtracker.ui.SettingsScreen
 import com.youtubelearningtracker.ui.StudyScreen
 import com.youtubelearningtracker.ui.VideoDetailScreen
-import com.youtubelearningtracker.ui.theme.Theme
 import com.youtubelearningtracker.ui.theme.DarkColorScheme
 import com.youtubelearningtracker.ui.theme.LightColorScheme
+import com.youtubelearningtracker.ui.theme.Theme
 import com.youtubelearningtracker.viewmodel.VideoViewModel
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val videoViewModel: VideoViewModel by viewModels()
     private val navController = rememberNavController()
-    private val systemUiController = rememberSystemUiController()
     var isDarkTheme by remember { mutableStateOf(isSystemInDarkTheme()) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,15 +46,6 @@ class MainActivity : ComponentActivity() {
                         modifier = androidx.compose.ui.Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        systemUiController.setStatusBarColor(
-                            color = MaterialTheme.colorScheme.background.copy(alpha = 0f),
-                            darkIcons = !isDarkTheme
-                        )
-                        systemUiController.setNavigationBarColor(
-                            color = MaterialTheme.colorScheme.background.copy(alpha = 0f),
-                            darkIcons = !isDarkTheme
-                        )
-
                         NavHost(navController, "library") {
                             composable("library") {
                                 LibraryScreen(

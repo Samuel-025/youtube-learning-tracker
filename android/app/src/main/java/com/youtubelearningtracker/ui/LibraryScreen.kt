@@ -59,11 +59,11 @@ fun LibraryScreen(
     onStudyClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
-    val filteredVideos by viewModel.filteredVideos.observeAsState(emptyList())
-    val statusFilter by viewModel.statusFilter.observeAsState(null)
-    val searchQuery by viewModel.searchQuery.observeAsState("")
-    val stats by viewModel.stats.observeAsState(null)
-    val allVideos by viewModel.allVideos.observeAsState(emptyList())
+    val filteredVideos by viewModel.allVideos.collectAsStateWithLifecycle()
+    val statusFilter by viewModel.statusFilter.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val stats by viewModel.allVideos.collectAsStateWithLifecycle() { it.map { v -> v } }
+    val allVideos by viewModel.allVideos.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -156,17 +156,22 @@ fun LibraryScreen(
             }
 
             // Stats row
-            stats?.let { s ->
+            val statsData = stats ?: listOf()
+            if (statsData.isNotEmpty()) {
+                val total = statsData.size
+                val watching = statsData.count { it.status == "watching" }
+                val completed = statsData.count { it.status == "completed" }
+                val totalHours = statsData.sumOf { it.watchProgressSec } / 3600.0
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    StatChip("Total", s.total.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip("Watching", s.watching.toString(), Color(0xFFFF9800))
-                    StatChip("Completed", s.completed.toString(), Color(0xFF4CAF50))
-                    StatChip("Hours", String.format("%.1f", s.totalWatchHours), Color(0xFF9C27B0))
+                    StatChip("Total", total.toString(), MaterialTheme.colorScheme.primary)
+                    StatChip("Watching", watching.toString(), Color(0xFFFF9800))
+                    StatChip("Completed", completed.toString(), Color(0xFF4CAF50))
+                    StatChip("Hours", String.format("%.1f", totalHours), Color(0xFF9C27B0))
                 }
             }
 
@@ -229,7 +234,6 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
             .fillMaxWidth(),
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
             containerColor = MaterialTheme.colorScheme.surface
         ),
         shape = RoundedCornerShape(16.dp)
@@ -240,11 +244,11 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Thumbnail
-                coil.compose.AsyncImage(
-                    model = coil.request.ImageRequest.Builder(LocalContext.current)
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
                         .data(video.thumbnailUrl)
                         .crossfade(true)
-                        .transformations(coil.transform.RoundedCornersTransformation(8f))
+                        .transformations(RoundedCornersTransformation(8f))
                         .build(),
                     contentDescription = video.title,
                     contentScale = ContentScale.Crop,

@@ -70,7 +70,7 @@ fun SettingsScreen(
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            androidx.compose.foundation.lazy.LazyColumn(
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(16.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
@@ -85,7 +85,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(text = "Provider:", fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp))
-                                androidx.compose.material3.OutlinedButton(
+                                OutlinedButton(
                                     onClick = { /* show menu */ },
                                     modifier = Modifier.weight(1f)
                                 ) {
@@ -217,7 +217,11 @@ fun SettingsActionRow(
                 Text(text = subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Icon(imageVector = androidx.compose.material.icons.filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(
+            imageVector = androidx.compose.material.icons.filled.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

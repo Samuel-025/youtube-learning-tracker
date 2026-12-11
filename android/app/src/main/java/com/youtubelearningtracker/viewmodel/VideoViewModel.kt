@@ -2,7 +2,6 @@ package com.youtubelearningtracker.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.viewModelScope
 import com.youtubelearningtracker.data.AppDatabase
 import com.youtubelearningtracker.data.VideoEntity
@@ -10,7 +9,7 @@ import com.youtubelearningtracker.data.WatchStatus
 import com.youtubelearningtracker.python.PythonBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asLiveData
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -25,56 +24,20 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedCollection = MutableStateFlow<String?>(null)
     private val _showFavoritesOnly = MutableStateFlow(false)
 
-    val statusFilter: LiveData<String?> = _statusFilter.asLiveData()
-    val searchQuery: LiveData<String> = _searchQuery.asLiveData()
-    val selectedCollection: LiveData<String?> = _selectedCollection.asLiveData()
-    val showFavoritesOnly: LiveData<Boolean> = _showFavoritesOnly.asLiveData()
+    val statusFilter = _statusFilter.asStateFlow()
+    val searchQuery = _searchQuery.asStateFlow()
+    val selectedCollection = _selectedCollection.asStateFlow()
+    val showFavoritesOnly = _showFavoritesOnly.asStateFlow()
 
     // Video lists
-    val allVideos = db.videoDao().getAllVideos().asLiveData()
-    val favorites = db.videoDao().getFavorites().asLiveData()
-    val videosWithDueDates = db.videoDao().getWithDueDates().asLiveData()
-
-    // Filtered videos combining all filters
-    val filteredVideos = combine(
-        allVideos,
-        _statusFilter.distinctUntilChanged(),
-        _searchQuery.distinctUntilChanged(),
-        _selectedCollection.distinctUntilChanged(),
-        _showFavoritesOnly.distinctUntilChanged()
-    ) { videos, status, query, collection, favoritesOnly ->
-        videos.filter { video ->
-            val statusMatch = status == null || video.status == status
-            val queryMatch = query.isBlank() ||
-                    video.title.contains(query, true) ||
-                    video.channel.contains(query, true) ||
-                    video.manualNotes.contains(query, true) ||
-                    video.tags.any { it.contains(query, true) } ||
-                    video.summaryParagraph.contains(query, true) ||
-                    video.summaryBullets.any { it.contains(query, true) } ||
-                    video.autoNotes.any { it.contains(query, true) }
-            val collectionMatch = collection == null || video.collectionIds.contains(collection)
-            val favoriteMatch = !favoritesOnly || video.isFavorite
-            statusMatch && queryMatch && collectionMatch && favoriteMatch
-        }
-    }.distinctUntilChanged().asLiveData()
-
-    // Stats
-    val stats = combine(allVideos) { videos ->
-        VideoStats(
-            total = videos.size,
-            saved = videos.count { it.status == WatchStatus.SAVED.value },
-            watching = videos.count { it.status == WatchStatus.WATCHING.value },
-            completed = videos.count { it.status == WatchStatus.COMPLETED.value },
-            dropped = videos.count { it.status == WatchStatus.DROPPED.value },
-            rewatch = videos.count { it.status == WatchStatus.REWATCH.value },
-            totalWatchHours = videos.sumOf { it.watchProgressSec } / 3600.0,
-            favoriteCount = videos.count { it.isFavorite }
-        )
-    }.asLiveData()
+    val allVideos = db.videoDao().getAllVideos().map { list ->
+        list.map { it }
+    }.asStateFlow()
 
     // Collections
-    val collections = db.collectionDao().getAllCollections().asLiveData()
+    val collections = db.collectionDao().getAllCollections().map { list ->
+        list.map { it }
+    }.asStateFlow()
 
     fun setStatusFilter(status: String?) { _statusFilter.value = status }
     fun setSearchQuery(query: String) { _searchQuery.value = query }
@@ -156,8 +119,8 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     // Collection operations
-    suspend fun createCollection(name: String, emoji: String): CollectionEntity {
-        val collection = CollectionEntity(
+    suspend fun createCollection(name: String, emoji: String): com.youtubelearningtracker.data.CollectionEntity {
+        val collection = com.youtubelearningtracker.data.CollectionEntity(
             id = java.util.UUID.randomUUID().toString(),
             name = name,
             emoji = emoji
@@ -166,7 +129,7 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         return collection
     }
 
-    suspend fun updateCollection(collection: CollectionEntity) {
+    suspend fun updateCollection(collection: com.youtubelearningtracker.data.CollectionEntity) {
         db.collectionDao().update(collection.copy(updatedAt = kotlinx.datetime.Clock.System.now().toString()))
     }
 
@@ -197,7 +160,6 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun applyProgress(video: VideoEntity, newSec: Int): String? {
-        val celebration: String? = null
         if (newSec >= video.durationSec && video.durationSec > 0) {
             if (video.status != WatchStatus.COMPLETED.value) {
                 return WatchStatus.COMPLETED.value
@@ -211,18 +173,6 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
                 return WatchStatus.SAVED.value
             }
         }
-        // Never auto-transition DROPPED or REWATCH on partial progress
-        return celebration
+        return null
     }
 }
-
-data class VideoStats(
-    val total: Int,
-    val saved: Int,
-    val watching: Int,
-    val completed: Int,
-    val dropped: Int,
-    val rewatch: Int,
-    val totalWatchHours: Double,
-    val favoriteCount: Int
-)

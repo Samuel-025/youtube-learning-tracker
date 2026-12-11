@@ -2,15 +2,16 @@ package com.youtubelearningtracker.viewmodel
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.LiveData
 import com.youtubelearningtracker.data.AppDatabase
 import com.youtubelearningtracker.data.CollectionEntity
-import kotlinx.coroutines.flow.asLiveData
+import kotlinx.coroutines.flow.asStateFlow
 
 class CollectionViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
 
-    val allCollections: LiveData<List<CollectionEntity>> = db.collectionDao().getAllCollections().asLiveData()
+    val allCollections = db.collectionDao().getAllCollections().map { list ->
+        list.map { it }
+    }.asStateFlow()
 
     suspend fun createCollection(name: String, emoji: String): CollectionEntity {
         val collection = CollectionEntity(

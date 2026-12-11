@@ -2,7 +2,7 @@ package com.youtubelearningtracker.data
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.Clock
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -12,8 +12,8 @@ data class CollectionEntity(
     val name: String,
     val emoji: String = "📁",
     val videoIds: String = "",
-    val createdAt: String = LocalDateTime.now().toString(),
-    val updatedAt: String = LocalDateTime.now().toString()
+    val createdAt: String = Clock.System.now().toString(),
+    val updatedAt: String = Clock.System.now().toString()
 ) {
     fun videoIdList(): List<String> = videoIds.split(",").filter { it.isNotBlank() }
     fun withVideoIds(ids: List<String>) = copy(videoIds = ids.joinToString(","))

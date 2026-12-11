@@ -71,6 +71,8 @@ dependencies {
     // AndroidX Core / Lifecycle / Activity
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.7.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
     implementation("androidx.activity:activity-compose:1.8.2")
 
     // Compose BOM
@@ -81,9 +83,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.material3:material3-window-size-class")
-
-    // Accompanist for system UI controller
-    implementation("com.google.accompanist:accompanist-systemuicontroller:0.32.0")
 
     // Room Database - using KSP
     val room_version = "2.6.1"
@@ -112,6 +111,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
     // Chaquopy Python integration
+    implementation("com.chaquo.python:python:17.0.0")
 
     // Material Components (View system) — provides Theme.Material3.* parent
     // and Material attrs referenced by res/values/themes.xml
@@ -120,11 +120,11 @@ dependencies {
     // Kotlinx Datetime — imported by VideoEntity/CollectionEntity
     implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
 
-    // Testing
+    // Testing (BOM manages ui-tooling, ui-test-junit4, ui-test-manifest)
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.5.1")
-    debugImplementation("androidx.compose.ui:ui-tooling:1.5.1")
-    debugImplementation("androidx.compose.ui:ui-test-manifest:1.5.1")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

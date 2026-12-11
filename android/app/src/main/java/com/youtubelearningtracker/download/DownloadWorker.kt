@@ -10,6 +10,7 @@ import com.youtubelearningtracker.data.AppDatabase
 import com.youtubelearningtracker.data.VideoEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
 
 class DownloadWorker(
     context: Context,
@@ -42,7 +43,7 @@ class DownloadWorker(
                 // Update video with local path
                 val updatedVideo = video.copy(
                     localPath = localPath,
-                    updatedAt = kotlinx.datetime.Clock.System.now().toString()
+                    updatedAt = Clock.System.now().toString()
                 )
                 db.videoDao().update(updatedVideo)
                 Result.success()

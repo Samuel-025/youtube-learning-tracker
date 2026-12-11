@@ -27,7 +27,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +49,7 @@ fun StudyScreen(
     viewModel: VideoViewModel,
     onBack: () -> Unit
 ) {
-    val allVideos by viewModel.allVideos.observeAsState(emptyList())
+    val allVideos by viewModel.allVideos.collectAsStateWithLifecycle()
     val videosWithFlashcards = allVideos.filter { it.flashcards.isNotEmpty() }
     val videosWithNotes = allVideos.filter { it.autoNotes.isNotEmpty() }
     val scope = rememberCoroutineScope()
@@ -67,7 +66,7 @@ fun StudyScreen(
         )
 
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            androidx.compose.foundation.lazy.LazyColumn(
+            LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(16.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -188,7 +187,7 @@ fun StudyVideoCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Thumbnail
-            coil.compose.AsyncImage(
+            AsyncImage(
                 model = coil.request.ImageRequest.Builder(LocalContext.current)
                     .data(video.thumbnailUrl)
                     .crossfade(true)
@@ -220,7 +219,11 @@ fun StudyVideoCard(
                 }
             }
 
-            Icon(imageVector = androidx.compose.material.icons.filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                imageVector = androidx.compose.material.icons.filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -246,7 +249,10 @@ fun ExportCard(
                         containerColor = MaterialTheme.colorScheme.primary
                     )
                 ) {
-                    Icon(androidx.compose.material.icons.filled.Download, contentDescription = null)
+                    Icon(
+                        imageVector = androidx.compose.material.icons.filled.Download,
+                        contentDescription = null
+                    )
                     androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(start = 8.dp))
                     Text("Export Anki")
                 }
@@ -257,7 +263,10 @@ fun ExportCard(
                         containerColor = MaterialTheme.colorScheme.secondary
                     )
                 ) {
-                    Icon(androidx.compose.material.icons.filled.Download, contentDescription = null)
+                    Icon(
+                        imageVector = androidx.compose.material.icons.filled.Download,
+                        contentDescription = null
+                    )
                     androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(start = 8.dp))
                     Text("Export Obsidian")
                 }

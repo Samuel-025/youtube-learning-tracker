@@ -28,7 +28,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,7 +50,7 @@ fun CollectionsScreen(
     viewModel: VideoViewModel,
     onBack: () -> Unit
 ) {
-    val collections by viewModel.collections.observeAsState(emptyList())
+    val collections by viewModel.collections.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var showCreateDialog by remember { mutableStateOf(false) }
     var newCollectionName by remember { mutableStateOf("") }
@@ -191,7 +190,12 @@ fun CollectionCard(
                 }
             }
 
-            Icon(imageVector = androidx.compose.material.icons.filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
+            Icon(
+                imageVector = androidx.compose.material.icons.filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp)
+            )
         }
     }
 }
@@ -209,14 +213,14 @@ fun CreateCollectionDialog(
         title = { Text("Create Collection", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                TextField(
+                androidx.compose.material3.TextField(
                     value = name,
                     onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text("Collection name") },
                     singleLine = true
                 )
-                TextField(
+                androidx.compose.material3.TextField(
                     value = emoji,
                     onValueChange = { emoji = it },
                     modifier = Modifier.fillMaxWidth(),

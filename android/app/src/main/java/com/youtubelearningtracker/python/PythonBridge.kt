@@ -5,8 +5,13 @@ import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Json
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.JsonConfiguration
 
 class PythonBridge private constructor(private val python: Python) {
+    private val json = Json(JsonConfiguration.Default.copy(ignoreUnknownKeys = true))
+
     companion object {
         @Volatile private var INSTANCE: PythonBridge? = null
 
@@ -24,99 +29,83 @@ class PythonBridge private constructor(private val python: Python) {
 
     // ---- Transcript Extraction ----
     suspend fun extractTranscript(videoId: String): TranscriptResult = withContext(Dispatchers.IO) {
-        val extractor = python.getModule("core.transcript_extractor").callAttr("TranscriptExtractor")
-        val text = extractor.callAttr("extract", videoId)
-        val (transcriptText, source) = python.getModule("core.transcript_extractor").callAttr("TranscriptExtractor").callAttr("extract", videoId).toJavaArray(String::class.java)
-        TranscriptResult(transcriptText, source)
+        val result = python.getModule("bridge").callAttr("extract_transcript", videoId).toString()
+        json.decodeFromString<TranscriptResult>(result)
     }
 
     suspend fun extractTranscriptFromFile(filePath: String): TranscriptResult = withContext(Dispatchers.IO) {
-        val extractor = python.getModule("core.transcript_extractor").callAttr("TranscriptExtractor")
-        val (text, source) = extractor.callAttr("from_file", filePath).toJavaArray(String::class.java)
-        TranscriptResult(text, source)
+        val result = python.getModule("bridge").callAttr("extract_transcript_from_file", filePath).toString()
+        json.decodeFromString<TranscriptResult>(result)
     }
 
     // ---- Summarization ----
     suspend fun summarize(transcript: String, title: String, provider: String, apiKey: String): SummaryResult = withContext(Dispatchers.IO) {
-        val summarizer = python.getModule("core.summarizer").callAttr("Summarizer", provider, apiKey)
-        val (bullets, paragraph) = summarizer.callAttr("summarize", transcript, title).toJavaArray(List::class.java, String::class.java)
-        SummaryResult(bullets, paragraph)
-    }
-
-    suspend fun answerQuestion(transcript: String, question: String, title: String, provider: String, apiKey: String): String = withContext(Dispatchers.IO) {
-        val summarizer = python.getModule("core.summarizer").callAttr("Summarizer", provider, apiKey)
-        summarizer.callAttr("answer_question", transcript, question, title).toString()
+        val result = python.getModule("bridge").callAttr("summarize", transcript, title, provider, apiKey).toString()
+        json.decodeFromString<SummaryResult>(result)
     }
 
     // ---- Flashcards ----
     suspend fun generateFlashcards(transcript: String, title: String, provider: String, apiKey: String): List<FlashcardResult> = withContext(Dispatchers.IO) {
-        val generator = python.getModule("core.notes_generator").callAttr("NotesGenerator", provider, apiKey)
-        val flashcards = generator.callAttr("generate_flashcards", transcript, title)
-        val list = flashcards.asIterable().map { fc ->
-            FlashcardResult(
-                fc.getAttr("question").toString(),
-                fc.getAttr("answer").toString(),
-                fc.getAttr("timestamp").toString()
-            )
-        }.toList()
-        list
+        val result = python.getModule("bridge").callAttr("generate_flashcards", transcript, title, provider, apiKey).toString()
+        json.decodeFromString<List<FlashcardResult>>(result)
     }
 
     // ---- Notes ----
     suspend fun generateNotes(transcript: String, title: String, provider: String, apiKey: String): NotesResult = withContext(Dispatchers.IO) {
-        val generator = python.getModule("core.notes_generator").callAttr("NotesGenerator", provider, apiKey)
-        val autoNotes = generator.callAttr("generate_auto_notes", transcript, title)
-        val list = autoNotes.asIterable().map { it.toString() }.toList()
-        NotesResult(list)
+        val result = python.getModule("bridge").callAttr("generate_notes", transcript, title, provider, apiKey).toString()
+        json.decodeFromString<NotesResult>(result)
     }
 
     // ---- YouTube Metadata ----
     suspend fun fetchVideoMetadata(url: String): VideoMetadataResult = withContext(Dispatchers.IO) {
-        val fetcher = python.getModule("core.youtube_fetcher").callAttr("YouTubeFetcher")
-        val metadata = fetcher.callAttr("fetch_video_metadata", url)
-        VideoMetadataResult(
-            metadata.getAttr("video_id").toString(),
-            metadata.getAttr("title").toString(),
-            metadata.getAttr("channel").toString(),
-            metadata.getAttr("thumbnail_url").toString(),
-            metadata.getAttr("published_at").toString(),
-            metadata.getAttr("duration").toString(),
-            metadata.getAttr("duration_sec").toString().toIntOrNull() ?: 0,
-            metadata.getAttr("tags").asIterable().map { it.toString() }.toList()
-        )
+        val result = python.getModule("bridge").callAttr("fetch_video_metadata", url).toString()
+        json.decodeFromString<VideoMetadataResult>(result)
     }
 
     // ---- Export ----
-    suspend fun exportAnki(videos: List<String>): String = withContext(Dispatchers.IO) {
-        val exporters = python.getModule("core.exporters")
-        val storage = python.getModule("core.storage").callAttr("Storage")
-        val videoList = videos.map { storage.callAttr("get_video", it) }.filter { it != python.getModule("builtins").getAttr("None") }
-        exporters.callAttr("export_anki_csv", videoList).toString()
+    suspend fun exportAnki(videoIds: List<String>): String = withContext(Dispatchers.IO) {
+        python.getModule("bridge").callAttr("export_anki", videoIds).toString()
     }
 
-    suspend fun exportObsidian(videos: List<String>): String = withContext(Dispatchers.IO) {
-        val exporters = python.getModule("core.exporters")
-        val storage = python.getModule("core.storage").callAttr("Storage")
-        val videoList = videos.map { storage.callAttr("get_video", it) }.filter { it != python.getModule("builtins").getAttr("None") }
-        exporters.callAttr("export_obsidian_markdown", videoList).toString()
+    suspend fun exportObsidian(videoIds: List<String>): String = withContext(Dispatchers.IO) {
+        python.getModule("bridge").callAttr("export_obsidian", videoIds).toString()
     }
 
     // ---- Settings ----
     suspend fun getSetting(key: String, default: String = ""): String = withContext(Dispatchers.IO) {
-        val store = python.getModule("core.settings_store").callAttr("SettingsStore")
-        store.callAttr("get", key, default).toString()
+        python.getModule("bridge").callAttr("get_setting", key, default).toString()
     }
 
     suspend fun setSetting(key: String, value: String) = withContext(Dispatchers.IO) {
-        val store = python.getModule("core.settings_store").callAttr("SettingsStore")
-        store.callAttr("set", key, value)
+        python.getModule("bridge").callAttr("set_setting", key, value)
     }
 }
 
-data class TranscriptResult(val text: String, val source: String)
-data class SummaryResult(val bullets: List<String>, val paragraph: String)
-data class FlashcardResult(val question: String, val answer: String, val timestamp: String)
-data class NotesResult(val notes: List<String>)
+@kotlinx.serialization.Serializable
+data class TranscriptResult(
+    val text: String,
+    val source: String
+)
+
+@kotlinx.serialization.Serializable
+data class SummaryResult(
+    val bullets: List<String>,
+    val paragraph: String
+)
+
+@kotlinx.serialization.Serializable
+data class FlashcardResult(
+    val question: String,
+    val answer: String,
+    val timestamp: String
+)
+
+@kotlinx.serialization.Serializable
+data class NotesResult(
+    val notes: List<String>
+)
+
+@kotlinx.serialization.Serializable
 data class VideoMetadataResult(
     val videoId: String,
     val title: String,

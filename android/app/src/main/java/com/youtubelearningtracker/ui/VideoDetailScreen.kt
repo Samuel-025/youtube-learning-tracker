@@ -38,7 +38,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,11 +71,10 @@ fun VideoDetailScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val allVideos by viewModel.allVideos.observeAsState(emptyList())
+    val allVideos by viewModel.allVideos.collectAsStateWithLifecycle()
     val video = allVideos.firstOrNull { it.videoId == videoId }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val systemUiController = rememberSystemUiController()
     var showTranscript by remember { mutableStateOf(false) }
     var showSummary by remember { mutableStateOf(false) }
     var showFlashcards by remember { mutableStateOf(false) }
@@ -155,11 +153,11 @@ fun VideoDetailScreen(
 
             SnackbarHost(snackbarHostState)
 
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.TopCenter
             ) {
-                androidx.compose.foundation.lazy.LazyColumn(
+                LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -170,11 +168,11 @@ fun VideoDetailScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            coil.compose.AsyncImage(
-                                model = coil.request.ImageRequest.Builder(context)
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
                                     .data(video.thumbnailUrl)
                                     .crossfade(true)
-                                    .transformations(coil.transform.RoundedCornersTransformation(12f))
+                                    .transformations(RoundedCornersTransformation(12f))
                                     .build(),
                                 contentDescription = video.title,
                                 contentScale = ContentScale.Crop,
@@ -340,7 +338,6 @@ fun TranscriptSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotl
     var transcriptText by remember { mutableStateOf(video.transcriptText) }
     var transcriptSource by remember { mutableStateOf(video.transcriptSource) }
     var isLoading by remember { mutableStateOf(false) }
-    var pasteText by remember { mutableStateOf("") }
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -353,7 +350,6 @@ fun TranscriptSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotl
                         transcriptSource = result.source
                         isLoading = false
                         if (result.text.isNotBlank()) {
-                            // Update video with transcript
                             val updated = video.copy(
                                 transcriptText = result.text,
                                 transcriptSource = result.source,
@@ -371,10 +367,6 @@ fun TranscriptSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotl
             ) {
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(16.dp)) else Text("Extract Transcript")
             }
-            androidx.compose.material3.OutlinedButton(
-                onClick = { /* show paste dialog */ },
-                modifier = Modifier.weight(1f)
-            ) { Text("Paste Transcript") }
         }
 
         if (transcriptText.isNotBlank()) {
@@ -420,7 +412,8 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx
                     }
                     isLoading = true
                     scope.launch {
-                        val result = viewModel.summarize(video.transcriptText, video.title, provider)
+                        val apiKey = viewModel.getGroqApiKey() // TODO: get from settings
+                        val result = viewModel.summarize(video.transcriptText, video.title, provider, apiKey)
                         summaryBullets = result.bullets
                         summaryParagraph = result.paragraph
                         isLoading = false
@@ -438,10 +431,6 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx
             ) {
                 if (isLoading) CircularProgressIndicator(modifier = Modifier.size(16.dp)) else Text("Generate Summary")
             }
-            androidx.compose.material3.OutlinedButton(
-                onClick = { /* provider picker */ },
-                modifier = Modifier.width(120.dp)
-            ) { Text(provider.uppercase()) }
         }
 
         if (summaryParagraph.isNotBlank() || summaryBullets.isNotEmpty()) {
@@ -465,7 +454,12 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(imageVector = androidx.compose.material.icons.filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp).padding(end = 8.dp))
+                                Icon(
+                                    imageVector = androidx.compose.material.icons.filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp).padding(end = 8.dp)
+                                )
                                 Text(text = bullet, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             }
                         }
@@ -478,7 +472,7 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx
 
 @Composable
 fun FlashcardsSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx.coroutines.CoroutineScope, snackbarHostState: SnackbarHostState) {
-    var flashcards by remember { mutableStateOf<com.youtubelearningtracker.python.FlashcardResult?>(null) }
+    var flashcards by remember { mutableStateOf<List<com.youtubelearningtracker.python.FlashcardResult>?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var provider by remember { mutableStateOf("groq") }
 
@@ -491,7 +485,8 @@ fun FlashcardsSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotl
                 }
                 isLoading = true
                 scope.launch {
-                    val result = viewModel.generateFlashcards(video.transcriptText, video.title, provider)
+                    val apiKey = viewModel.getGroqApiKey() // TODO: get from settings
+                    val result = viewModel.generateFlashcards(video.transcriptText, video.title, provider, apiKey)
                     flashcards = result
                     isLoading = false
                     val updated = video.copy(
@@ -567,7 +562,8 @@ fun NotesSection(viewModel: VideoViewModel, video: VideoEntity, scope: kotlinx.c
                     }
                     isLoading = true
                     scope.launch {
-                        val result = viewModel.generateNotes(video.transcriptText, video.title, provider)
+                        val apiKey = viewModel.getGroqApiKey() // TODO: get from settings
+                        val result = viewModel.generateNotes(video.transcriptText, video.title, provider, apiKey)
                         autoNotes = result.notes
                         isLoading = false
                         val updated = video.copy(
