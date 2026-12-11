@@ -151,3 +151,7 @@ temp/
 scratch/
 *.tmp
 *.temp
+
+# keep the Android Room package
+!android/app/src/main/java/com/youtubelearningtracker/data/
+!android/app/src/main/java/com/youtubelearningtracker/data/**
