@@ -36,8 +36,8 @@ class DownloadWorker(
             val downloaderClass = downloaderModule.callAttr("Downloader")
             val downloader = downloaderClass.callAttr("__call__", applicationContext.filesDir.absolutePath + "/downloads")
 
-            // Call the download method
-            val localPath = downloader.callAttr("download", video.url, video.videoId, mode).toString()
+            // Call the download method - matches Python signature: download(video_id: str, mode: DownloadMode = "audio")
+            val localPath = downloader.callAttr("download", video.videoId, mode).toString()
 
             if (localPath.isNotBlank()) {
                 // Update video with local path

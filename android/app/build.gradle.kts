@@ -55,7 +55,7 @@ android {
 
 chaquopy {
     defaultConfig {
-        version = "3.11"
+        version = "3.14"
         pip {
             install("yt-dlp>=2024.11.0")
             install("youtube-transcript-api>=1.0.0")
@@ -97,6 +97,12 @@ dependencies {
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.7.6")
 
+    // Lifecycle compose (collectAsStateWithLifecycle)
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
+
+    // Extended material icons
+    implementation("androidx.compose.material:material-icons-extended")
+
     // Coil for image loading
     implementation("io.coil-kt:coil-compose:2.5.0")
 
@@ -111,7 +117,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
 
     // Chaquopy Python integration
-    implementation("com.chaquo.python:python:17.0.0")
+    implementation("com.chaquo.python.runtime:chaquopy:17.0.0")
 
     // Material Components (View system) — provides Theme.Material3.* parent
     // and Material attrs referenced by res/values/themes.xml

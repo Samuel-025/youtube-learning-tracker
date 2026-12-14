@@ -16,6 +16,8 @@ DEFAULT_GROQ_MODELS: list[str] = [
     "llama-3.1-8b-instant",
 ]
 
+GROQ_MODELS = DEFAULT_GROQ_MODELS
+
 
 def get_groq_models() -> list[str]:
     env_val = os.getenv("GROQ_MODELS", "").strip()

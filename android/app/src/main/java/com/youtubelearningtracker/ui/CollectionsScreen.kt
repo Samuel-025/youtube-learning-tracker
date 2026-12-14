@@ -4,14 +4,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -20,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,16 +40,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.youtubelearningtracker.R
 import com.youtubelearningtracker.data.CollectionEntity
 import com.youtubelearningtracker.viewmodel.VideoViewModel
 import kotlinx.coroutines.launch
@@ -61,12 +74,12 @@ fun CollectionsScreen(
             title = { Text(stringResource(com.youtubelearningtracker.R.string.collections), fontWeight = FontWeight.Bold) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(androidx.compose.material.icons.filled.ArrowBack, contentDescription = "Back")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                 }
             },
             actions = {
                 IconButton(onClick = { showCreateDialog = true }) {
-                    Icon(androidx.compose.material.icons.filled.Add, contentDescription = "Create collection")
+                    Icon(Icons.Filled.Add, contentDescription = "Create collection")
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
@@ -80,24 +93,24 @@ fun CollectionsScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = androidx.compose.material.icons.filled.FolderOpen,
+                        imageVector = Icons.Filled.FolderOpen,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(64.dp)
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(top = 16.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = "No collections yet",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Medium
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(top = 8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Create collections to organize your videos into playlists",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        textAlign = TextAlign.Center
                     )
-                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(top = 24.dp))
+                    Spacer(modifier = Modifier.height(24.dp))
                     Button(onClick = { showCreateDialog = true }) {
                         Text("Create Collection")
                     }
@@ -105,7 +118,7 @@ fun CollectionsScreen(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    contentPadding = PaddingValues(0.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(collections) { collection ->
@@ -164,7 +177,7 @@ fun CollectionCard(
                 Text(text = collection.emoji, fontSize = 24.sp)
             }
 
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(start = 16.dp))
+            Spacer(modifier = Modifier.width(16.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -180,8 +193,8 @@ fun CollectionCard(
                 horizontalAlignment = Alignment.End
             ) {
                 if (progress > 0) {
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = progress,
+                    LinearProgressIndicator(
+                        progress = { progress },
                         modifier = Modifier.width(80.dp),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
@@ -191,7 +204,7 @@ fun CollectionCard(
             }
 
             Icon(
-                imageVector = androidx.compose.material.icons.filled.ChevronRight,
+                imageVector = Icons.Filled.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp)

@@ -7,6 +7,14 @@ import os
 # Ensure core/ and models/ are importable
 sys.path.insert(0, os.path.dirname(__file__))
 
+# Chaquopy sets TMPDIR but does not create it; make sure it exists
+import tempfile
+_tmp = os.environ.get("TMPDIR") or os.path.join(os.environ.get("HOME", "."), "tmp")
+os.makedirs(_tmp, exist_ok=True)
+os.environ["TMPDIR"] = _tmp
+tempfile.tempdir = _tmp
+
+
 from core.transcript_extractor import TranscriptExtractor
 from core.summarizer import Summarizer
 from core.notes_generator import NotesGenerator
@@ -16,13 +24,25 @@ from core.storage import Storage
 from core.settings_store import SettingsStore
 from models.video import Video
 
-# Global instances
+# Global instances.
+# On Android, Chaquopy sets HOME to the app's internal files directory, which is
+# writable and persistent. Storage and SettingsStore must never write inside the
+# packaged Python source directories.
+_HOME = os.environ.get("HOME") or os.path.dirname(os.path.abspath(__file__))
+
 _transcript_extractor = TranscriptExtractor()
 _summarizer = None  # created per-call with provider/api_key
 _notes_generator = None
 _youtube_fetcher = None
-_storage = Storage()
-_settings_store = SettingsStore()
+_storage = Storage(os.path.join(_HOME, "videos.json"))
+_settings_store = None  # created lazily via _get_settings_store()
+
+
+def _get_settings_store() -> SettingsStore:
+    global _settings_store
+    if _settings_store is None:
+        _settings_store = SettingsStore(os.path.join(_HOME, "settings.json"))
+    return _settings_store
 
 
 def extract_transcript(video_id: str) -> str:
@@ -31,7 +51,7 @@ def extract_transcript(video_id: str) -> str:
         text, source = _transcript_extractor.extract(video_id)
         return json.dumps({"text": text, "source": source})
     except Exception as e:
-        return json.dumps({"text": "", "source": f"error: {e}"})
+        return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 
 def extract_transcript_from_file(file_path: str) -> str:
@@ -40,7 +60,7 @@ def extract_transcript_from_file(file_path: str) -> str:
         text, source = _transcript_extractor.from_file(file_path)
         return json.dumps({"text": text, "source": source})
     except Exception as e:
-        return json.dumps({"text": "", "source": f"error: {e}"})
+        return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 
 def summarize(transcript: str, title: str, provider: str, api_key: str) -> str:
@@ -51,7 +71,7 @@ def summarize(transcript: str, title: str, provider: str, api_key: str) -> str:
         bullets, paragraph = _summarizer.summarize(transcript, title)
         return json.dumps({"bullets": bullets, "paragraph": paragraph})
     except Exception as e:
-        return json.dumps({"bullets": [], "paragraph": f"Error: {e}"})
+        return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 
 def generate_flashcards(transcript: str, title: str, provider: str, api_key: str) -> str:
@@ -62,7 +82,7 @@ def generate_flashcards(transcript: str, title: str, provider: str, api_key: str
         flashcards = _summarizer.generate_flashcards(transcript, title)
         return json.dumps([{"question": fc["front"], "answer": fc["back"], "timestamp": fc.get("timestamp", "")} for fc in flashcards])
     except Exception as e:
-        return json.dumps([])
+        return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 
 def generate_notes(transcript: str, title: str, provider: str, api_key: str) -> str:
@@ -73,38 +93,35 @@ def generate_notes(transcript: str, title: str, provider: str, api_key: str) -> 
         notes = _notes_generator.generate_auto_notes(transcript, title)
         return json.dumps({"notes": notes})
     except Exception as e:
-        return json.dumps({"notes": []})
+        return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 
 def fetch_video_metadata(url: str) -> str:
-    """Fetch YouTube video metadata. Returns JSON string."""
-    global _youtube_fetcher
+    """Fetch YouTube metadata with yt-dlp (no API key). Returns JSON."""
     try:
-        if _youtube_fetcher is None:
-            _youtube_fetcher = YouTubeFetcher()
-        video = _youtube_fetcher.fetch_video(url)
-        return json.dumps({
-            "videoId": video.video_id,
-            "title": video.title,
-            "channel": video.channel,
-            "thumbnailUrl": video.thumbnail_url,
-            "publishedAt": video.published_at,
-            "duration": video.duration,
-            "durationSec": video.duration_sec,
-            "tags": video.tags
-        })
+        import re as _re
+        import yt_dlp
+        m = _re.search(r"(?:v=|youtu\.be/|embed/|shorts/|live/|v/)([A-Za-z0-9_-]{11})", url) \
+            or _re.match(r"^([A-Za-z0-9_-]{11})$", url.strip())
+        if not m:
+            return json.dumps({"error": "No YouTube video ID found in that link."})
+        vid = m.group(1)
+        opts = {"quiet": True, "no_warnings": True, "skip_download": True,
+                "noplaylist": True, "socket_timeout": 20}
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info("https://www.youtube.com/watch?v=" + vid, download=False)
+        sec = int(info.get("duration") or 0)
+        h, rem = divmod(sec, 3600)
+        mi, se = divmod(rem, 60)
+        dur = f"{h}:{mi:02d}:{se:02d}" if h else f"{mi}:{se:02d}"
+        d = info.get("upload_date") or ""
+        pub = f"{d[:4]}-{d[4:6]}-{d[6:8]}" if len(d) == 8 else ""
+        return json.dumps({"videoId": vid, "title": info.get("title") or "",
+            "channel": info.get("channel") or info.get("uploader") or "",
+            "thumbnailUrl": info.get("thumbnail") or "", "publishedAt": pub,
+            "duration": dur, "durationSec": sec, "tags": info.get("tags") or []})
     except Exception as e:
-        return json.dumps({
-            "videoId": "",
-            "title": "",
-            "channel": "",
-            "thumbnailUrl": "",
-            "publishedAt": "",
-            "duration": "",
-            "durationSec": 0,
-            "tags": []
-        })
-
+        return json.dumps({"error": type(e).__name__ + ": " + str(e)})
 
 def export_anki(video_ids: list) -> str:
     """Export videos to Anki CSV. Returns JSON string."""
@@ -135,7 +152,7 @@ def export_obsidian(video_ids: list) -> str:
 def get_setting(key: str, default: str = "") -> str:
     """Get setting value. Returns JSON string."""
     try:
-        return json.dumps(_settings_store.get(key, default))
+        return json.dumps(_get_settings_store().get(key, default))
     except Exception:
         return json.dumps(default)
 
@@ -143,7 +160,17 @@ def get_setting(key: str, default: str = "") -> str:
 def set_setting(key: str, value: str) -> str:
     """Set setting value. Returns JSON string."""
     try:
-        _settings_store.set(key, value)
+        _get_settings_store().set(key, value)
         return json.dumps(True)
     except Exception:
         return json.dumps(False)
+
+
+def answer_question(transcript: str, question: str, title: str, provider: str, api_key: str) -> str:
+    """Answer a question from transcript context. Returns a plain string."""
+    global _summarizer
+    try:
+        _summarizer = Summarizer(provider=provider, api_key=api_key)
+        return _summarizer.answer_question(transcript, question, title)
+    except Exception as e:
+        return f"Error: {e}"

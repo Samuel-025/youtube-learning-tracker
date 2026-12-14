@@ -4,31 +4,49 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Divider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,13 +61,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import coil.transform.RoundedCornersTransformation
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import com.youtubelearningtracker.R
 import com.youtubelearningtracker.data.VideoEntity
 import com.youtubelearningtracker.viewmodel.VideoViewModel
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     viewModel: VideoViewModel,
@@ -62,15 +79,15 @@ fun LibraryScreen(
     val filteredVideos by viewModel.allVideos.collectAsStateWithLifecycle()
     val statusFilter by viewModel.statusFilter.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val stats by viewModel.allVideos.collectAsStateWithLifecycle() { it.map { v -> v } }
     val allVideos by viewModel.allVideos.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(com.youtubelearningtracker.R.string.app_name),
+                        text = stringResource(R.string.app_name),
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
@@ -81,26 +98,26 @@ fun LibraryScreen(
                 actions = {
                     IconButton(onClick = onAddClick) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Add,
-                            contentDescription = stringResource(com.youtubelearningtracker.R.string.save_video)
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.save_video)
                         )
                     }
                     IconButton(onClick = onCollectionsClick) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Folder,
-                            contentDescription = stringResource(com.youtubelearningtracker.R.string.collections)
+                            imageVector = Icons.Filled.Folder,
+                            contentDescription = stringResource(R.string.collections)
                         )
                     }
                     IconButton(onClick = onStudyClick) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.School,
-                            contentDescription = stringResource(com.youtubelearningtracker.R.string.study)
+                            imageVector = Icons.Filled.School,
+                            contentDescription = stringResource(R.string.study)
                         )
                     }
                     IconButton(onClick = onSettingsClick) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.Settings,
-                            contentDescription = stringResource(com.youtubelearningtracker.R.string.settings)
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.settings)
                         )
                     }
                 }
@@ -114,22 +131,24 @@ fun LibraryScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Search field
-                androidx.compose.material3.TextField(
+                TextField(
                     value = searchQuery,
                     onValueChange = { viewModel.setSearchQuery(it) },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(com.youtubelearningtracker.R.string.search_hint)) },
-                    leadingIcon = { Icon(androidx.compose.material.icons.filled.Search, contentDescription = null) },
-                    colors = androidx.compose.material3.TextFieldDefaults.textFieldColors(
+                    placeholder = { Text(stringResource(R.string.search_hint)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    colors = TextFieldDefaults.textFieldColors(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(top = 8.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // Status filter chips
+                // Status filter chips (horizontally scrollable, labels single-line)
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     val statuses = listOf(
@@ -142,21 +161,17 @@ fun LibraryScreen(
                     )
                     statuses.forEach { (value, label) ->
                         val isSelected = statusFilter == value
-                        androidx.compose.material3.FilterChip(
+                        FilterChip(
                             selected = isSelected,
                             onClick = { viewModel.setStatusFilter(value) },
-                            label = { Text(label) },
-                            colors = androidx.compose.material3.FilterChipDefaults.colors(
-                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                unselectedContainerColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
+                            label = { Text(label, maxLines = 1) }
                         )
                     }
                 }
             }
 
             // Stats row
-            val statsData = stats ?: listOf()
+            val statsData = allVideos
             if (statsData.isNotEmpty()) {
                 val total = statsData.size
                 val watching = statsData.count { it.status == "watching" }
@@ -168,16 +183,16 @@ fun LibraryScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    StatChip("Total", total.toString(), MaterialTheme.colorScheme.primary)
-                    StatChip("Watching", watching.toString(), Color(0xFFFF9800))
-                    StatChip("Completed", completed.toString(), Color(0xFF4CAF50))
-                    StatChip("Hours", String.format("%.1f", totalHours), Color(0xFF9C27B0))
+                    StatChip("Total", total.toString(), MaterialTheme.colorScheme.primary, Modifier.weight(1f))
+                    StatChip("Watching", watching.toString(), Color(0xFFFF9800), Modifier.weight(1f))
+                    StatChip("Completed", completed.toString(), Color(0xFF4CAF50), Modifier.weight(1f))
+                    StatChip("Hours", String.format("%.1f", totalHours), Color(0xFF9C27B0), Modifier.weight(1f))
                 }
             }
 
             // Video list
             if (filteredVideos.isEmpty()) {
-                androidx.compose.foundation.layout.Box(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
@@ -187,16 +202,16 @@ fun LibraryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.filled.VideoLibrary,
+                            imageVector = Icons.Filled.VideoLibrary,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(64.dp)
                         )
-                        androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(top = 16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = if (searchQuery.isNotBlank() || statusFilter != null) "No videos match your filters" else "No videos yet. Tap + to add one!",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -205,11 +220,17 @@ fun LibraryScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                    contentPadding = PaddingValues(0.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(filteredVideos) { video ->
-                        VideoCard(video = video, onClick = { onVideoClick(video) })
+                        VideoCard(
+                            video = video,
+                            onClick = { onVideoClick(video) },
+                            onDelete = {
+                                scope.launch { viewModel.deleteVideo(video.videoId) }
+                            }
+                        )
                     }
                 }
             }
@@ -217,8 +238,13 @@ fun LibraryScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
+fun VideoCard(
+    video: VideoEntity,
+    onClick: () -> Unit,
+    onDelete: () -> Unit = {}
+) {
     val progress = if (video.durationSec > 0) video.watchProgressSec.toFloat() / video.durationSec else 0f
     val statusColor = when (video.status) {
         "watching" -> MaterialTheme.colorScheme.tertiary
@@ -229,9 +255,7 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
     }
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -248,7 +272,6 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
                     model = ImageRequest.Builder(LocalContext.current)
                         .data(video.thumbnailUrl)
                         .crossfade(true)
-                        .transformations(RoundedCornersTransformation(8f))
                         .build(),
                     contentDescription = video.title,
                     contentScale = ContentScale.Crop,
@@ -257,7 +280,7 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
                         .clip(RoundedCornerShape(8.dp))
                 )
 
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(start = 12.dp))
+                Spacer(modifier = Modifier.width(12.dp))
 
                 // Title, channel, meta
                 Column(
@@ -320,21 +343,32 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
                 IconButton(onClick = { /* handled by parent */ }) {
                     Icon(
                         imageVector = if (video.isFavorite)
-                            androidx.compose.material.icons.filled.Favorite
+                            Icons.Filled.Favorite
                         else
-                            androidx.compose.material.icons.outlined.Favorite,
+                            Icons.Outlined.Favorite,
                         contentDescription = "Toggle favorite",
                         tint = if (video.isFavorite) Color(0xFFE91E63) else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                // Delete button
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = "Delete ${video.title}",
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
 
             // Progress bar
             if (video.durationSec > 0 && progress > 0) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, bottom = 8.dp)) {
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = progress,
-                        modifier = Modifier.fillMaxWidth(),
+                Column(modifier = Modifier.padding(horizontal = 12.dp)) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
                         color = statusColor,
                         trackColor = statusColor.copy(alpha = 0.2f)
                     )
@@ -345,10 +379,9 @@ fun VideoCard(video: VideoEntity, onClick: () -> Unit) {
 }
 
 @Composable
-fun StatChip(label: String, value: String, color: Color) {
+fun StatChip(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Card(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .height(64.dp),
         colors = CardDefaults.cardColors(
             containerColor = color.copy(alpha = 0.1f)

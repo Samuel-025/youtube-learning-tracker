@@ -9,7 +9,7 @@ class YouTubeLearningTrackerApp : Application() {
         super.onCreate()
         // Initialize Room database
         AppDatabase.getDatabase(this)
-        // Pre-warm Python bridge
+        // Pre-warm Python bridge with app files dir for settings storage
         PythonBridge.getInstance(this)
     }
 }

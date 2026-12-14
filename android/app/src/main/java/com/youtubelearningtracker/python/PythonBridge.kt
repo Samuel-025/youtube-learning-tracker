@@ -5,12 +5,10 @@ import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Json
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.json.JsonConfiguration
+import kotlinx.serialization.json.Json
 
 class PythonBridge private constructor(private val python: Python) {
-    private val json = Json(JsonConfiguration.Default.copy(ignoreUnknownKeys = true))
+    private val json = Json { ignoreUnknownKeys = true }
 
     companion object {
         @Volatile private var INSTANCE: PythonBridge? = null
@@ -45,9 +43,10 @@ class PythonBridge private constructor(private val python: Python) {
     }
 
     // ---- Flashcards ----
-    suspend fun generateFlashcards(transcript: String, title: String, provider: String, apiKey: String): List<FlashcardResult> = withContext(Dispatchers.IO) {
+    suspend fun generateFlashcards(transcript: String, title: String, provider: String, apiKey: String): List<FlashcardResult>? = withContext(Dispatchers.IO) {
         val result = python.getModule("bridge").callAttr("generate_flashcards", transcript, title, provider, apiKey).toString()
-        json.decodeFromString<List<FlashcardResult>>(result)
+        runCatching { json.decodeFromString<List<FlashcardResult>>(result) }.getOrNull()
+            ?: runCatching { json.decodeFromString<FlashcardResult>(result) }.getOrNull()?.let { listOf(it) }
     }
 
     // ---- Notes ----
@@ -71,6 +70,11 @@ class PythonBridge private constructor(private val python: Python) {
         python.getModule("bridge").callAttr("export_obsidian", videoIds).toString()
     }
 
+    // ---- Q&A ----
+    suspend fun answerQuestion(transcript: String, question: String, title: String, provider: String, apiKey: String): String = withContext(Dispatchers.IO) {
+        python.getModule("bridge").callAttr("answer_question", transcript, question, title, provider, apiKey).toString()
+    }
+
     // ---- Settings ----
     suspend fun getSetting(key: String, default: String = ""): String = withContext(Dispatchers.IO) {
         python.getModule("bridge").callAttr("get_setting", key, default).toString()
@@ -83,36 +87,41 @@ class PythonBridge private constructor(private val python: Python) {
 
 @kotlinx.serialization.Serializable
 data class TranscriptResult(
-    val text: String,
-    val source: String
+    val text: String = "",
+    val source: String = "",
+    val error: String? = null
 )
 
 @kotlinx.serialization.Serializable
 data class SummaryResult(
-    val bullets: List<String>,
-    val paragraph: String
+    val bullets: List<String> = emptyList(),
+    val paragraph: String = "",
+    val error: String? = null
 )
 
 @kotlinx.serialization.Serializable
 data class FlashcardResult(
-    val question: String,
-    val answer: String,
-    val timestamp: String
+    val question: String = "",
+    val answer: String = "",
+    val timestamp: String = "",
+    val error: String? = null
 )
 
 @kotlinx.serialization.Serializable
 data class NotesResult(
-    val notes: List<String>
+    val notes: List<String> = emptyList(),
+    val error: String? = null
 )
 
 @kotlinx.serialization.Serializable
 data class VideoMetadataResult(
-    val videoId: String,
-    val title: String,
-    val channel: String,
-    val thumbnailUrl: String,
-    val publishedAt: String,
-    val duration: String,
-    val durationSec: Int,
-    val tags: List<String>
+    val videoId: String = "",
+    val title: String = "",
+    val channel: String = "",
+    val thumbnailUrl: String = "",
+    val publishedAt: String = "",
+    val duration: String = "",
+    val durationSec: Int = 0,
+    val tags: List<String> = emptyList(),
+    val error: String? = null
 )

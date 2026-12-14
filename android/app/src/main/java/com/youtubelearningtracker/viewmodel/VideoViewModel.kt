@@ -7,11 +7,17 @@ import com.youtubelearningtracker.data.AppDatabase
 import com.youtubelearningtracker.data.VideoEntity
 import com.youtubelearningtracker.data.WatchStatus
 import com.youtubelearningtracker.python.PythonBridge
+import com.youtubelearningtracker.python.FlashcardResult
+import com.youtubelearningtracker.python.NotesResult
+import com.youtubelearningtracker.python.SummaryResult
+import com.youtubelearningtracker.python.TranscriptResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class VideoViewModel(application: Application) : AndroidViewModel(application) {
@@ -30,22 +36,33 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     val showFavoritesOnly = _showFavoritesOnly.asStateFlow()
 
     // Video lists
-    val allVideos = db.videoDao().getAllVideos().map { list ->
-        list.map { it }
-    }.asStateFlow()
+    val allVideos = db.videoDao().getAllVideos().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     // Collections
-    val collections = db.collectionDao().getAllCollections().map { list ->
-        list.map { it }
-    }.asStateFlow()
+    val collections = db.collectionDao().getAllCollections().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     fun setStatusFilter(status: String?) { _statusFilter.value = status }
     fun setSearchQuery(query: String) { _searchQuery.value = query }
     fun setSelectedCollection(collectionId: String?) { _selectedCollection.value = collectionId }
     fun setShowFavoritesOnly(show: Boolean) { _showFavoritesOnly.value = show }
 
+    suspend fun getGroqApiKey(): String {
+        return pythonBridge.getSetting("groq_api_key", "")
+    }
+
     suspend fun addVideoFromUrl(url: String, apiKey: String?): VideoEntity {
         val metadata = pythonBridge.fetchVideoMetadata(url)
+        if (metadata.error != null || metadata.videoId.isEmpty() || metadata.title.isEmpty()) {
+            throw IllegalStateException(metadata.error ?: "Invalid video metadata")
+        }
         val video = VideoEntity(
             videoId = metadata.videoId,
             url = metadata.videoId.let { "https://www.youtube.com/watch?v=$it" },
@@ -90,19 +107,19 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         db.videoDao().update(video.copy(isFavorite = !video.isFavorite, updatedAt = kotlinx.datetime.Clock.System.now().toString()))
     }
 
-    suspend fun extractTranscript(videoId: String): PythonBridge.TranscriptResult {
+    suspend fun extractTranscript(videoId: String): TranscriptResult {
         return pythonBridge.extractTranscript(videoId)
     }
 
-    suspend fun summarize(transcript: String, title: String, provider: String, apiKey: String): PythonBridge.SummaryResult {
+    suspend fun summarize(transcript: String, title: String, provider: String, apiKey: String): SummaryResult {
         return pythonBridge.summarize(transcript, title, provider, apiKey)
     }
 
-    suspend fun generateFlashcards(transcript: String, title: String, provider: String, apiKey: String): List<PythonBridge.FlashcardResult> {
+    suspend fun generateFlashcards(transcript: String, title: String, provider: String, apiKey: String): List<FlashcardResult>? {
         return pythonBridge.generateFlashcards(transcript, title, provider, apiKey)
     }
 
-    suspend fun generateNotes(transcript: String, title: String, provider: String, apiKey: String): PythonBridge.NotesResult {
+    suspend fun generateNotes(transcript: String, title: String, provider: String, apiKey: String): NotesResult {
         return pythonBridge.generateNotes(transcript, title, provider, apiKey)
     }
 

@@ -3,16 +3,22 @@ package com.youtubelearningtracker.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -25,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -32,15 +39,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.youtubelearningtracker.viewmodel.VideoViewModel
+import com.youtubelearningtracker.R
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,10 +81,10 @@ fun AddVideoScreen(
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         TopAppBar(
-            title = { Text(stringResource(com.youtubelearningtracker.R.string.save_video), fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.save_video), fontWeight = FontWeight.Bold) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(androidx.compose.material.icons.filled.ArrowBack, contentDescription = "Back")
+                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
@@ -88,7 +100,7 @@ fun AddVideoScreen(
             ) {
                 // Icon
                 Icon(
-                    imageVector = androidx.compose.material.icons.filled.VideoLibrary,
+                    imageVector = Icons.Filled.VideoLibrary,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(80.dp)
@@ -118,23 +130,22 @@ fun AddVideoScreen(
                             value = url,
                             onValueChange = { url = it; error = null },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text(stringResource(com.youtubelearningtracker.R.string.paste_youtube_url)) },
-                            leadingIcon = { Icon(androidx.compose.material.icons.filled.Link, contentDescription = null) },
+                            placeholder = { Text(stringResource(R.string.paste_youtube_url)) },
+                            leadingIcon = { Icon(Icons.Filled.Link, contentDescription = null) },
                             trailingIcon = {
                                 if (url.isNotBlank()) {
                                     IconButton(onClick = { url = "" }) {
-                                        Icon(androidx.compose.material.icons.filled.Clear, contentDescription = "Clear")
+                                        Icon(Icons.Filled.Clear, contentDescription = "Clear")
                                     }
                                 }
                             },
                             singleLine = true,
-                            colors = androidx.compose.material3.TextFieldDefaults.textFieldColors(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                focusedContainerColor = MaterialTheme.colorScheme.surface
+                            colors = TextFieldDefaults.textFieldColors(
+                                containerColor = MaterialTheme.colorScheme.surface
                             )
                         )
                         error?.let { err ->
-                            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(top = 8.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(text = err, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                         }
                     }
@@ -151,14 +162,15 @@ fun AddVideoScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(androidx.compose.material.icons.filled.ContentPaste, contentDescription = null)
-                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.padding(start = 8.dp))
+                    Icon(Icons.Filled.ContentPaste, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text("Paste from Clipboard")
                 }
 
                 // Save button
                 Button(
                     onClick = {
+                        url = url.trim()
                         if (url.isBlank()) {
                             error = "Please enter a YouTube URL"
                             return@Button
