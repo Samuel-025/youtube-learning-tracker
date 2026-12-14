@@ -159,3 +159,5 @@ scratch/
 .gradle/
 .harness/
 .harness-scratch/
+
+.tmp/
