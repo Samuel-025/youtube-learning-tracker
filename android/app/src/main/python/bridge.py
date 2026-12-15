@@ -45,10 +45,29 @@ def _get_settings_store() -> SettingsStore:
     return _settings_store
 
 
+def _with_timeout(fn, seconds, *args):
+    """Run fn in a thread and give up after `seconds` instead of hanging the UI."""
+    import threading
+    box = {}
+    def _run():
+        try:
+            box["v"] = fn(*args)
+        except Exception as e:
+            box["e"] = e
+    th = threading.Thread(target=_run, daemon=True)
+    th.start()
+    th.join(seconds)
+    if th.is_alive():
+        raise TimeoutError("Timed out after %d seconds" % seconds)
+    if "e" in box:
+        raise box["e"]
+    return box["v"]
+
+
 def extract_transcript(video_id: str) -> str:
     """Extract transcript for video_id. Returns JSON string."""
     try:
-        text, source = _transcript_extractor.extract(video_id)
+        text, source = _with_timeout(_transcript_extractor.extract, 75, video_id)
         return json.dumps({"text": text, "source": source})
     except Exception as e:
         return json.dumps({"error": f"{type(e).__name__}: {e}"})

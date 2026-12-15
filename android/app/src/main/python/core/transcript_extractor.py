@@ -46,15 +46,15 @@ class TranscriptExtractor:
         Returns (transcript_text, source_label).
         Tries yt-dlp first, falls back to youtube-transcript-api.
         """
-        # 1. yt-dlp
-        if _YTDLP_AVAILABLE:
-            text, src = self._extract_ytdlp(video_id)
+        # 1. youtube-transcript-api (one fast request)
+        if _YT_AVAILABLE:
+            text, src = self._extract_yt_api(video_id)
             if text:
                 return text, src
 
-        # 2. youtube-transcript-api fallback
-        if _YT_AVAILABLE:
-            text, src = self._extract_yt_api(video_id)
+        # 2. yt-dlp fallback (single attempt, short timeouts)
+        if _YTDLP_AVAILABLE:
+            text, src = self._extract_ytdlp(video_id)
             if text:
                 return text, src
 
@@ -116,6 +116,10 @@ class TranscriptExtractor:
             "logger": _NullLogger(),
             "outtmpl": os.path.join(outdir, "%(id)s.%(ext)s"),
             "subtitlesformat": "vtt",
+            "socket_timeout": 15,
+            "retries": 1,
+            "extractor_retries": 1,
+            "fragment_retries": 1,
             # fix: player_client bypass avoids 429 HTTP rate limits and JS challenge solvers
             "extractor_args": {
                 "youtube": {
@@ -137,7 +141,7 @@ class TranscriptExtractor:
         # fix: try combined language list first, then individual languages
         # to prevent a 429 rate limit on a single language track (e.g. 'hi')
         # from breaking subtitle extraction for primary languages.
-        attempts = [lang_codes] + [[l] for l in lang_codes]
+        attempts = [lang_codes]
         for langs in attempts:
             ydl_opts = dict(base_opts)
             ydl_opts["subtitleslangs"] = langs
