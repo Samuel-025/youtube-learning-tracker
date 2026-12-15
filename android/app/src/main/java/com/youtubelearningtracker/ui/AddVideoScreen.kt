@@ -71,9 +71,7 @@ fun AddVideoScreen(
     LaunchedEffect(Unit) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = clipboard.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
-        if (clip.startsWith("http") && (clip.contains("youtube.com") || clip.contains("youtu.be"))) {
-            url = clip
-        }
+        Regex("https?://\\S*(youtube\\.com|youtu\\.be)\\S*").find(clip)?.value?.let { url = it }
     }
 
     Column(
@@ -156,9 +154,7 @@ fun AddVideoScreen(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val clip = clipboard.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
-                        if (clip.startsWith("http") && (clip.contains("youtube.com") || clip.contains("youtu.be"))) {
-                            url = clip
-                        }
+                        Regex("https?://\\S*(youtube\\.com|youtu\\.be)\\S*").find(clip)?.value?.let { url = it }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {

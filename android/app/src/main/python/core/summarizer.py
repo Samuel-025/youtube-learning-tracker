@@ -116,6 +116,45 @@ class Summarizer:
     #  Basic fallback (no AI)                                              #
     # ------------------------------------------------------------------ #
 
+    def generate_flashcards(self, transcript: str, title: str = "") -> list[dict[str, str]]:
+        """Generate 5-8 Q&A flashcards as [{'front': Q, 'back': A}]."""
+        if not transcript.strip():
+            return []
+        if self.provider == "groq" and self.api_key:
+            try:
+                prompt = self._build_flashcard_prompt(transcript, title)
+                raw = groq_chat([{"role": "user", "content": prompt}], max_tokens=1024, api_key=self.api_key)
+                cards = self._parse_flashcard_response(raw)
+                if cards:
+                    return cards
+            except Exception:
+                pass
+        return self._basic_flashcards(transcript)
+
+    def _build_flashcard_prompt(self, transcript: str, title: str) -> str:
+        max_chars = 6000
+        clean = self._clean_transcript(transcript)
+        trimmed = clean[:max_chars] + ("..." if len(clean) > max_chars else "")
+        return (
+            "You are a study assistant. Generate 5 to 8 high-yield study flashcards from the transcript.\n"
+            "Format each card strictly as:\n"
+            "Q: [Question]\n"
+            "A: [Concise Answer]\n\n"
+            f"Title: {title}\nTranscript:\n{trimmed}"
+        )
+
+    def _parse_flashcard_response(self, text: str) -> list[dict[str, str]]:
+        cards: list[dict[str, str]] = []
+        current_q = None
+        for line in text.strip().split("\n"):
+            line = line.strip()
+            if line.upper().startswith("Q:"):
+                current_q = line[2:].strip()
+            elif line.upper().startswith("A:") and current_q:
+                cards.append({"front": current_q, "back": line[2:].strip()})
+                current_q = None
+        return cards
+
     def _basic_flashcards(self, transcript: str) -> list[dict[str, str]]:
         clean = self._clean_transcript(transcript)
         sentences = [s.strip() for s in clean.replace("\n", " ").split(".") if len(s.strip()) > 30]
