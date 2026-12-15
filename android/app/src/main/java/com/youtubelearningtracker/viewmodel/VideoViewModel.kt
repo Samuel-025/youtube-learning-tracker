@@ -42,6 +42,23 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = emptyList()
     )
 
+    // Filtered list shown in the Library (status, search, collection, favorites)
+    val videos = combine(
+        allVideos, _statusFilter, _searchQuery, _selectedCollection, _showFavoritesOnly
+    ) { list, status, query, collection, favOnly ->
+        list.filter { v ->
+            (status == null || v.status == status) &&
+            (query.isBlank() || v.title.contains(query, ignoreCase = true) ||
+                v.channel.contains(query, ignoreCase = true)) &&
+            (collection == null || ("," + v.collectionIds + ",").contains("," + collection + ",")) &&
+            (!favOnly || v.isFavorite)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
+
     // Collections
     val collections = db.collectionDao().getAllCollections().stateIn(
         scope = viewModelScope,

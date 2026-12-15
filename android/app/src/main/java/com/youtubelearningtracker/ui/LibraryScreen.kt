@@ -76,7 +76,7 @@ fun LibraryScreen(
     onStudyClick: () -> Unit,
     onSettingsClick: () -> Unit
 ) {
-    val filteredVideos by viewModel.allVideos.collectAsStateWithLifecycle()
+    val filteredVideos by viewModel.videos.collectAsStateWithLifecycle()
     val statusFilter by viewModel.statusFilter.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val allVideos by viewModel.allVideos.collectAsStateWithLifecycle()

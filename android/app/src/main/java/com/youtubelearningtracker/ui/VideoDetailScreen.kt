@@ -340,8 +340,9 @@ fun QuickProgressButton(label: String, fraction: Float, durationSec: Int, modifi
     TextButton(
         onClick = { onClick((fraction * durationSec).toInt()) },
         modifier = modifier,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        colors = ButtonDefaults.textButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         )
     ) {
         Text(text = label, fontSize = 11.sp, fontWeight = FontWeight.Medium)
