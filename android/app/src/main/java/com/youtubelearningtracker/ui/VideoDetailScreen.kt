@@ -543,12 +543,11 @@ fun FlashcardsSection(viewModel: VideoViewModel, video: VideoEntity, scope: Coro
 
         flashcards?.let { cards ->
             Spacer(modifier = Modifier.height(12.dp))
-            LazyColumn(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(0.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(cards) { card ->
+                cards.forEach { card ->
                     FlashcardCard(card = card)
                 }
             }
