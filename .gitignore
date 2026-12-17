@@ -161,3 +161,7 @@ scratch/
 .harness-scratch/
 
 .tmp/
+
+*.keystore
+*.jks
+*.b64

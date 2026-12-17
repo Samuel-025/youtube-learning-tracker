@@ -505,7 +505,13 @@ fun SummarySection(viewModel: VideoViewModel, video: VideoEntity, scope: Corouti
 
 @Composable
 fun FlashcardsSection(viewModel: VideoViewModel, video: VideoEntity, scope: CoroutineScope, snackbarHostState: SnackbarHostState) {
-    var flashcards by remember { mutableStateOf<List<FlashcardResult>?>(null) }
+    var flashcards by remember(video.videoId) {
+        mutableStateOf<List<FlashcardResult>?>(
+            video.flashcards.takeIf { it.isNotEmpty() }?.map {
+                FlashcardResult(question = it.question, answer = it.answer, timestamp = it.timestamp)
+            }
+        )
+    }
     var isLoading by remember { mutableStateOf(false) }
     var provider by remember { mutableStateOf("groq") }
 
