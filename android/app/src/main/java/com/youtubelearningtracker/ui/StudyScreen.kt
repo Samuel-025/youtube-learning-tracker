@@ -93,12 +93,11 @@ fun StudyScreen(
                 if (videosWithFlashcards.isNotEmpty()) {
                     item {
                         StudySectionHeader("Flashcards", "Study with AI-generated Q&A cards")
-                        LazyColumn(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(0.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(videosWithFlashcards) { video ->
+                            videosWithFlashcards.forEach { video ->
                                 StudyVideoCard(
                                     video = video,
                                     type = "Flashcards",
@@ -115,12 +114,11 @@ fun StudyScreen(
                     item {
                         Spacer(modifier = Modifier.height(8.dp))
                         StudySectionHeader("Notes", "Review AI-generated study notes")
-                        LazyColumn(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            contentPadding = PaddingValues(0.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(videosWithNotes) { video ->
+                            videosWithNotes.forEach { video ->
                                 StudyVideoCard(
                                     video = video,
                                     type = "Notes",
