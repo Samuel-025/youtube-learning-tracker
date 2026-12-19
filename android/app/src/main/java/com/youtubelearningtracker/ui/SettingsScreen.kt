@@ -42,6 +42,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.youtubelearningtracker.viewmodel.VideoViewModel
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    viewModel: VideoViewModel,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -79,6 +82,7 @@ fun SettingsScreen(
     var showKeys by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { groqApiKey = viewModel.getGroqApiKey() }
 
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
@@ -102,7 +106,7 @@ fun SettingsScreen(
                     SettingsSection("AI Provider & API Keys") {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             // API Key fields (Groq only; OpenAI/Anthropic have no REST client)
-                            ApiKeyField("Groq API Key", groqApiKey, { groqApiKey = it }, showKeys)
+                            ApiKeyField("Groq API Key", groqApiKey, { groqApiKey = it; scope.launch { viewModel.saveGroqApiKey(it) } }, showKeys)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),

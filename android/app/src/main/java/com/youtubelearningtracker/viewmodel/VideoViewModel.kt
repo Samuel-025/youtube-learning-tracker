@@ -72,7 +72,15 @@ class VideoViewModel(application: Application) : AndroidViewModel(application) {
     fun setShowFavoritesOnly(show: Boolean) { _showFavoritesOnly.value = show }
 
     suspend fun getGroqApiKey(): String {
-        return pythonBridge.getSetting("groq_api_key", "")
+        val raw = pythonBridge.getSetting("groq_api_key", "")
+        // bridge.get_setting returns a JSON-encoded string value
+        return runCatching {
+            kotlinx.serialization.json.Json.decodeFromString<String>(raw)
+        }.getOrDefault(raw).trim()
+    }
+
+    suspend fun saveGroqApiKey(key: String) {
+        pythonBridge.setSetting("groq_api_key", key.trim())
     }
 
     suspend fun addVideoFromUrl(url: String, apiKey: String?): VideoEntity {

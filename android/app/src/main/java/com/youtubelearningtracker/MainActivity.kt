@@ -104,6 +104,7 @@ private fun AppNavHost(videoViewModel: VideoViewModel) {
         }
         composable("settings") {
             SettingsScreen(
+                viewModel = videoViewModel,
                 onBack = { navController.popBackStack() }
             )
         }
